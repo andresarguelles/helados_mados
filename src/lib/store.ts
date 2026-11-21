@@ -6,6 +6,7 @@ import type { Database } from './database.types'
 import { saveAuthIntent, clearAuthIntent } from './authIntent'
 import { LEGAL_META } from '../content/legal/generated/legalMeta'
 import { permisosDe, type Rol } from './roles'
+import { leerRespuestaDeEscaneo, type ResultadoDeEscaneo } from './escaner'
 
 /** La plataforma que queda registrada en cada aceptación del texto legal. */
 const PLATAFORMA = 'web'
@@ -126,14 +127,8 @@ type RedeemResult =
   | { success: false; reason: 'invalid' | 'expired' | 'already_redeemed' | 'not_authenticated' | 'no_username' | 'error' }
 
 // scan_coupon ya no devuelve la fila completa del perfil: mandaba teléfono, cumpleaños y correo
-// al dispositivo del mostrador en cada escaneo.
-export type ScanUser = Pick<Profile, 'id' | 'username' | 'total_points'>
-
-type ScanReason = 'not_found' | 'already_used' | 'expired' | 'stock_empty' | 'forbidden' | 'error'
-
-type ScanResult =
-  | { success: true; user: ScanUser; dynamic: Dynamic }
-  | { success: false; reason: ScanReason }
+// al dispositivo del mostrador en cada escaneo. Su respuesta la lee `leerRespuestaDeEscaneo`
+// (`escaner.ts`), que tolera motivos nuevos y campos que falten (MVP 0, Story 7.1).
 
 export interface SignupInput {
   username: string
@@ -225,7 +220,7 @@ interface AppState {
 
   // Coupons
   redeemKeyword: (keyword: string) => Promise<RedeemResult>
-  scanCoupon: (couponId: string) => Promise<ScanResult>
+  scanCoupon: (couponId: string) => Promise<ResultadoDeEscaneo>
   getUserCoupons: (userId: string) => Promise<Coupon[]>
 
   // Leaderboard
@@ -476,9 +471,7 @@ export const useStore = create<AppState>()((set, get) => ({
   scanCoupon: async (couponId) => {
     const { data, error } = await supabase.rpc('scan_coupon', { p_coupon_id: couponId })
     if (error || !data) return { success: false, reason: 'error' }
-    const result = data as { success: boolean; reason?: ScanReason; user?: ScanUser; dynamic?: Dynamic }
-    if (!result.success) return { success: false, reason: result.reason ?? 'error' }
-    return { success: true, user: result.user!, dynamic: result.dynamic! }
+    return leerRespuestaDeEscaneo(data)
   },
 
   getUserCoupons: async (userId) => {

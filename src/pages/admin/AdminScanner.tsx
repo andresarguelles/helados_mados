@@ -4,19 +4,10 @@ import { useStore } from '../../lib/store'
 import { alcanza } from '../../lib/roles'
 import { Html5Qrcode } from 'html5-qrcode'
 import { cn } from '../../lib/utils'
+import { mensajeDeRechazo, NADA_CANJEADO } from '../../lib/escaner'
 import { ArrowLeft, QrCode, CheckCircle2, XCircle, RotateCcw, Star, Gift } from 'lucide-react'
 
 type ScanState = 'scanning' | 'success' | 'error'
-type ErrorReason = 'not_found' | 'already_used' | 'expired' | 'stock_empty' | 'forbidden' | 'error'
-
-const ERROR_MESSAGES: Record<ErrorReason, { title: string; desc: string }> = {
-  not_found: { title: 'QR no encontrado', desc: 'Este código QR no existe en el sistema.' },
-  already_used: { title: 'Cupón ya canjeado', desc: 'Este cupón ya fue utilizado anteriormente.' },
-  expired: { title: 'Cupón expirado', desc: 'La vigencia de este entrenamiento ha terminado.' },
-  stock_empty: { title: 'Stock agotado', desc: 'No quedan premios disponibles para este entrenamiento.' },
-  forbidden: { title: 'Sin permiso', desc: 'Tu sesión no tiene acceso de personal.' },
-  error: { title: 'Error inesperado', desc: 'Intenta escanear de nuevo.' },
-}
 
 export default function AdminScanner() {
   const navigate = useNavigate()
@@ -28,8 +19,10 @@ export default function AdminScanner() {
     : { to: '/admin/estacion', label: 'Estación' }
   const scannerRef = useRef<Html5Qrcode | null>(null)
   const [scanState, setScanState] = useState<ScanState>('scanning')
-  const [errorReason, setErrorReason] = useState<ErrorReason | null>(null)
-  const [successData, setSuccessData] = useState<{ username: string; prizeLabel: string; points: number } | null>(null)
+  // Lo que vino de `scan_coupon`, tal cual: un motivo que esta pantalla no conoce, o ninguno, se ve
+  // como «No se pudo canjear» (`mensajeDeRechazo`, Story 7.1).
+  const [errorReason, setErrorReason] = useState<string | null>(null)
+  const [successData, setSuccessData] = useState<{ username: string; prizeLabel: string | null; points: number | null } | null>(null)
   const [cameraError, setCameraError] = useState<string>('')
   const isProcessing = useRef(false)
 
@@ -92,9 +85,9 @@ export default function AdminScanner() {
 
     if (result.success) {
       setSuccessData({
-        username: result.user.username ?? 'Sin apodo',
-        prizeLabel: result.dynamic.prize_label,
-        points: result.user.total_points,
+        username: result.apodo ?? 'Sin apodo',
+        prizeLabel: result.premio,
+        points: result.puntos,
       })
       setScanState('success')
     } else {
@@ -112,11 +105,14 @@ export default function AdminScanner() {
     setTimeout(startScanner, 400)
   }
 
+  // Siempre que hay error se pinta algo, aunque no venga motivo: antes la pantalla quedaba en blanco.
+  const rechazo = scanState === 'error' ? mensajeDeRechazo(errorReason) : null
+
   return (
     <div className={cn(
       'h-[100dvh] flex flex-col pb-[calc(4.5rem+env(safe-area-inset-bottom))] transition-colors duration-500',
       scanState === 'success' ? 'bg-brand-verde' :
-      scanState === 'error' ? 'bg-red-600' :
+      scanState === 'error' ? 'bg-brand-morado' :
       'bg-brand-azul'
     )}>
       {/* Top bar */}
@@ -199,19 +195,21 @@ export default function AdminScanner() {
           </div>
 
           <div className="w-full bg-white rounded-3xl p-6 flex flex-col gap-4 border-2 border-brand-sombra shadow-sticker-lg">
-            <div className="flex items-center gap-3">
-              <Gift className="w-6 h-6 text-brand-azul shrink-0" />
-              <div>
-                <p className="text-brand-gris text-xs font-body">Premio a entregar</p>
-                <p className="font-heading text-brand-sombra text-lg">{successData.prizeLabel}</p>
+            {successData.prizeLabel !== null && (
+              <div className="flex items-center gap-3 border-b border-brand-sombra/10 pb-4">
+                <Gift className="w-6 h-6 text-brand-azul shrink-0" />
+                <div>
+                  <p className="text-brand-gris text-xs font-body">Premio a entregar</p>
+                  <p className="font-heading text-brand-sombra text-lg">{successData.prizeLabel}</p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-3 border-t border-brand-sombra/10 pt-4">
+            )}
+            <div className="flex items-center gap-3">
               <Star className="w-6 h-6 text-brand-azul fill-brand-azul shrink-0" />
               <div>
                 <p className="text-brand-gris text-xs font-body">Puntos sumados</p>
                 <p className="font-heading text-brand-sombra text-lg">
-                  +10 pts &rarr; Total: {successData.points}
+                  {successData.points === null ? '+10 pts' : <>+10 pts &rarr; Total: {successData.points}</>}
                 </p>
               </div>
             </div>
@@ -229,23 +227,26 @@ export default function AdminScanner() {
       )}
 
       {/* ── Error state ──────────────────────────────────── */}
-      {scanState === 'error' && errorReason && (
+      {rechazo && (
         <div className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-center gap-8 px-6 animate-scale-in">
           <XCircle className="w-24 h-24 text-white/90 drop-shadow-2xl" strokeWidth={1.5} />
 
-          <div className="text-center">
-            <h1 className="font-heading text-white text-4xl mb-2">
-              {ERROR_MESSAGES[errorReason].title}
-            </h1>
-            <p className="text-white/95 font-body text-base">
-              {ERROR_MESSAGES[errorReason].desc}
-            </p>
+          {/* Como el tablero H03Generico (mockups/celular/ola-13): título, texto, código y la línea final. */}
+          <div className="flex flex-col items-center gap-3.5 text-center text-white">
+            <h1 className="font-subheading font-extrabold text-[34px] leading-tight">{rechazo.titulo}</h1>
+            <p className="font-body text-[17px] leading-normal">{rechazo.texto}</p>
+            {rechazo.codigo !== null && (
+              <p className="rounded-[10px] border-2 border-current px-3 py-1.5 font-mono text-sm break-all">
+                Código para el Admin: {rechazo.codigo}
+              </p>
+            )}
+            <p className="font-body text-[15px] font-bold">{NADA_CANJEADO}</p>
           </div>
 
           <button
             id="scanner-error-reset"
             onClick={handleReset}
-            className="flex items-center gap-2 bg-white text-red-700 font-heading px-8 py-4 rounded-3xl text-lg border-2 border-brand-sombra shadow-sticker-white hover:scale-105 active:scale-95 transition-all"
+            className="flex items-center gap-2 bg-white text-brand-sombra font-heading px-8 py-4 rounded-3xl text-lg border-2 border-brand-sombra shadow-sticker-white hover:scale-105 active:scale-95 transition-all"
           >
             <RotateCcw className="w-5 h-5" />
             Escanear otro
