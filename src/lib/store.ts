@@ -6,7 +6,8 @@ import type { Database } from './database.types'
 import { saveAuthIntent, clearAuthIntent } from './authIntent'
 import { LEGAL_META } from '../content/legal/generated/legalMeta'
 import { permisosDe, type Rol } from './roles'
-import { leerRespuestaDeEscaneo, type ResultadoDeEscaneo } from './escaner'
+import { leerCanje, leerConsulta, type Canje, type CargaDeCanje, type Consulta } from './escaner'
+import { VERSION_CONTROL } from './premios'
 
 /** La plataforma que queda registrada en cada aceptación del texto legal. */
 const PLATAFORMA = 'web'
@@ -126,9 +127,10 @@ type RedeemResult =
   | { success: true; coupon: Coupon }
   | { success: false; reason: 'invalid' | 'expired' | 'already_redeemed' | 'not_authenticated' | 'no_username' | 'error' }
 
-// scan_coupon ya no devuelve la fila completa del perfil: mandaba teléfono, cumpleaños y correo
-// al dispositivo del mostrador en cada escaneo. Su respuesta la lee `leerRespuestaDeEscaneo`
-// (`escaner.ts`), que tolera motivos nuevos y campos que falten (MVP 0, Story 7.1).
+// El escáner H-03 ya no llama a scan_coupon (MVP 0, Story 7.4): lee el cupón con `ver_cupon`, que no
+// cambia nada, y canjea con `canjear_cupon` (migración 0155 del backend), las dos con
+// `x-mados-version`. Sus respuestas las leen `leerConsulta` y `leerCanje` (`escaner.ts`), que toleran
+// motivos nuevos y campos que falten.
 
 export interface SignupInput {
   username: string
@@ -220,7 +222,10 @@ interface AppState {
 
   // Coupons
   redeemKeyword: (keyword: string) => Promise<RedeemResult>
-  scanCoupon: (couponId: string) => Promise<ResultadoDeEscaneo>
+  /** H-03: lee el cupón y su Premio sin canjear nada (`ver_cupon`). */
+  verCupon: (couponId: string) => Promise<Consulta>
+  /** H-03: canjea con el id del cliente (AD-12), el mismo en cada reintento (`canjear_cupon`). */
+  canjearCupon: (carga: CargaDeCanje) => Promise<Canje>
   getUserCoupons: (userId: string) => Promise<Coupon[]>
 
   // Leaderboard
@@ -468,10 +473,20 @@ export const useStore = create<AppState>()((set, get) => ({
     return { success: true, coupon: data.coupon as Coupon }
   },
 
-  scanCoupon: async (couponId) => {
-    const { data, error } = await supabase.rpc('scan_coupon', { p_coupon_id: couponId })
-    if (error || !data) return { success: false, reason: 'error' }
-    return leerRespuestaDeEscaneo(data)
+  verCupon: async (couponId) => {
+    const { data, error } = await supabase
+      .rpc('ver_cupon', { p_cupon_id: couponId })
+      .setHeader('x-mados-version', VERSION_CONTROL)
+    if (error || !data) return { ok: false, reason: 'error' }
+    return leerConsulta(data)
+  },
+
+  canjearCupon: async (carga) => {
+    const { data, error } = await supabase
+      .rpc('canjear_cupon', { ...carga })
+      .setHeader('x-mados-version', VERSION_CONTROL)
+    if (error || !data) return { ok: false, reason: 'error' }
+    return leerCanje(data)
   },
 
   getUserCoupons: async (userId) => {
