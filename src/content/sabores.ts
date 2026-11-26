@@ -10,7 +10,9 @@
  * `SABORES` sale en orden alfabético.
  *
  * `base` va a la vista del público y hay quien no toma lácteos: se confirma con la tienda,
- * nunca se supone.
+ * nunca se supone. El valor `leche` se muestra como «crema» en toda pantalla (decisión 142);
+ * el dato no se renombra. De agua solo hay cinco: Limón, Mango, Mango Chile, Picafresa y
+ * Tamarindo (decisión 141); Cereza y Chicle Azul son de crema.
  *
  * Solo lo importan las pantallas de admin (chunks lazy) y el script: no viaja en ninguna
  * página pública. Aparte, el build lo publica como `/sabores/catalogo.json` (ver
@@ -35,8 +37,8 @@ export interface Sabor {
 const CATALOGO: Sabor[] = [
   { id: 'algodon-de-azucar', nombre: 'Algodón de Azúcar', base: 'leche', color: '#F5B8D8' },
   { id: 'beso-de-angel', nombre: 'Beso de Ángel', base: 'leche', color: '#F4DCD6' },
-  { id: 'cereza', nombre: 'Cereza', base: 'agua', color: '#C8324C' },
-  { id: 'chicle-azul', nombre: 'Chicle Azul', base: 'agua', color: '#6EC3EE' },
+  { id: 'cereza', nombre: 'Cereza', base: 'leche', color: '#C8324C' },
+  { id: 'chicle-azul', nombre: 'Chicle Azul', base: 'leche', color: '#6EC3EE' },
   { id: 'chocolate-abuelita', nombre: 'Chocolate Abuelita', base: 'leche', color: '#6B3A26' },
   // Chocolate con menta: dos bandas, el café del chocolate y el verde de la menta.
   { id: 'chocomenta', nombre: 'Chocomenta', base: 'leche', color: ['#5C3A21', '#7FD1B9'] },

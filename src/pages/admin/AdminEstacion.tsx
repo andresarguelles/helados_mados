@@ -13,7 +13,8 @@ const PERIODOS: { period: LeaderboardPeriod; etiqueta: string }[] = [
 ]
 
 const BASE: Record<Sabor['base'], { icono: LucideIcon; texto: string }> = {
-  leche: { icono: Milk, texto: 'Leche' },
+  // El dato sigue siendo `leche`; en pantalla se dice «Crema» (decisión 142).
+  leche: { icono: Milk, texto: 'Crema' },
   agua: { icono: Droplets, texto: 'Agua' },
 }
 
