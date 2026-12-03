@@ -1,7 +1,64 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+// Con extension: el cargador nativo de configs que Vite planea usar por omision la exige.
+import { SABORES, PAGINAS_DE_SABORES, coloresDe } from "./src/content/sabores.ts";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"]);
+
+/**
+ * El catalogo de sabores como JSON, para la pantalla de mostrador del Fire TV: Mados TV, una app
+ * nativa (repo FireStickTV/mados-tv) que lo baja de /sabores/catalogo.json al arrancar y cada 15 min.
+ * Asi un sabor nuevo en src/content/sabores.ts llega a la TV solo, sin reinstalar la app.
+ *
+ * Sale de sabores.ts en cada build: no hay archivo que mantener a mano ni que se quede viejo.
+ * `imagen` lleva un hash corto del JPG para que la TV solo vuelva a bajar la imagen que cambio;
+ * la TV nunca sigue esa ruta tal cual, arma la URL con el id y solo hacia www.heladosmados.com.
+ * Un sabor sin imagen en public/sabores/ sale con `imagen: null` y la TV pinta su color.
+ */
+function catalogoJson(): string {
+  const sabores = SABORES.map((sabor) => {
+    let imagen: string | null = null;
+    try {
+      const jpg = readFileSync(new URL(`./public/sabores/${sabor.id}.jpg`, import.meta.url));
+      const hash = createHash("sha1").update(jpg).digest("hex").slice(0, 12);
+      imagen = `/sabores/${sabor.id}.jpg?v=${hash}`;
+    } catch {
+      // Sin imagen todavia: la TV usa el color del sabor, como la web.
+    }
+    return { id: sabor.id, nombre: sabor.nombre, base: sabor.base, colores: coloresDe(sabor), imagen };
+  });
+  return `${JSON.stringify(
+    {
+      version: 1,
+      maximoPorPagina: PAGINAS_DE_SABORES.maximoPorPagina,
+      segundosPorPagina: PAGINAS_DE_SABORES.segundosPorPagina,
+      sabores,
+    },
+    null,
+    2
+  )}\n`;
+}
+
+/**
+ * Publica /sabores/catalogo.json: en el build lo emite junto a las imagenes de public/sabores/, y en
+ * `npm run dev` lo sirve igual. Solo va en el build del cliente; dist-ssr/ no se despliega.
+ */
+function catalogoPublico(): Plugin {
+  return {
+    name: "mados:catalogo-publico",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "sabores/catalogo.json", source: catalogoJson() });
+    },
+    configureServer(server) {
+      server.middlewares.use("/sabores/catalogo.json", (_req, res) => {
+        res.setHeader("Content-Type", "application/json; charset=utf-8");
+        res.end(catalogoJson());
+      });
+    },
+  };
+}
 
 /**
  * Imprime al arrancar cuales de las URLs que sirve Vite pueden usarse para entrar con Google.
@@ -66,7 +123,7 @@ function printSupabaseRedirectUrls(): Plugin {
 }
 
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), printSupabaseRedirectUrls()],
+  plugins: [react(), printSupabaseRedirectUrls(), ...(isSsrBuild ? [] : [catalogoPublico()])],
   server: {
     port: 3000,
     // Sin esto Vite se mueve al 3001+ si el 3000 esta ocupado, window.location.origin deja de

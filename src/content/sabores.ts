@@ -13,7 +13,9 @@
  * nunca se supone.
  *
  * Solo lo importan las pantallas de admin (chunks lazy) y el script: no viaja en ninguna
- * página pública.
+ * página pública. Aparte, el build lo publica como `/sabores/catalogo.json` (ver
+ * `catalogoPublico()` en vite.config.ts) para Mados TV, la app del Fire TV del mostrador: un sabor
+ * nuevo aquí llega a esa pantalla en cuanto se despliega, sin reinstalar nada.
  */
 
 export type BaseSabor = 'leche' | 'agua'
