@@ -8,17 +8,18 @@ import { tamanoQueCabe } from '../../components/kiosco/tamano'
 import { Card } from '../../components/ui/Card'
 
 const BASE: Record<BaseSabor, { icono: LucideIcon; texto: string }> = {
-  leche: { icono: Milk, texto: 'Leche' },
+  // El dato sigue siendo `leche`; en pantalla se dice «Crema» (decisión 142).
+  leche: { icono: Milk, texto: 'Crema' },
   agua: { icono: Droplets, texto: 'Agua' },
 }
 
-/** "12 sabores · 8 de leche · 4 de agua", sin la base que no tenga ninguno. */
+/** "12 sabores · 8 de crema · 4 de agua", sin la base que no tenga ninguno. */
 function resumen(sabores: readonly Sabor[]): string {
   const leche = sabores.filter(s => s.base === 'leche').length
   const agua = sabores.length - leche
   return [
     `${sabores.length} sabor${sabores.length === 1 ? '' : 'es'}`,
-    leche && `${leche} de leche`,
+    leche && `${leche} de crema`,
     agua && `${agua} de agua`,
   ].filter(Boolean).join(' · ')
 }
