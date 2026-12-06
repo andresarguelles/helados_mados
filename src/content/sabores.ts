@@ -37,8 +37,12 @@ export interface Sabor {
 const CATALOGO: Sabor[] = [
   { id: 'algodon-de-azucar', nombre: 'Algodón de Azúcar', base: 'leche', color: '#F5B8D8' },
   { id: 'beso-de-angel', nombre: 'Beso de Ángel', base: 'leche', color: '#F4DCD6' },
+  // Cajeta: café caramelo.
+  { id: 'cajeta', nombre: 'Cajeta', base: 'leche', color: '#A5622B' },
   { id: 'cereza', nombre: 'Cereza', base: 'leche', color: '#C8324C' },
   { id: 'chicle-azul', nombre: 'Chicle Azul', base: 'leche', color: '#6EC3EE' },
+  // Chocolate: más oscuro y menos rojizo que el Chocolate Abuelita, que es otro sabor.
+  { id: 'chocolate', nombre: 'Chocolate', base: 'leche', color: '#43271A' },
   { id: 'chocolate-abuelita', nombre: 'Chocolate Abuelita', base: 'leche', color: '#6B3A26' },
   // Chocolate con menta: dos bandas, el café del chocolate y el verde de la menta.
   { id: 'chocomenta', nombre: 'Chocomenta', base: 'leche', color: ['#5C3A21', '#7FD1B9'] },
