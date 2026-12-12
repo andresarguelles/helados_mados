@@ -5,6 +5,7 @@ import Footer from '../components/layout/Footer'
 import GoogleButton from '../components/auth/GoogleButton'
 import { useStore } from '../lib/store'
 import { savePendingRedeem, readPendingRedeem, clearPendingRedeem } from '../lib/pendingRedeem'
+import { esPalabraDeTicket, mensajeDeCanje, palabraDeUrl } from '../lib/palabrasDeTicket'
 import { ArrowLeft, Key, CheckCircle2, Loader2 } from 'lucide-react'
 import ErrorAlert from '../components/ui/ErrorAlert'
 
@@ -44,7 +45,7 @@ function AvisoLegal() {
 
 export default function Redeem() {
   const navigate = useNavigate()
-  const { getActiveDynamic, redeemKeyword } = useStore()
+  const { getActiveDynamic, redeemKeyword, prizeLabelDe } = useStore()
   const profile = useStore(s => s.profile)
   const authReady = useStore(s => s.authReady)
 
@@ -54,26 +55,24 @@ export default function Redeem() {
   const [loading, setLoading] = useState(false)
   const [couponId, setCouponId] = useState('')
   const [prizeLabel, setPrizeLabel] = useState('')
+  // Llegó por el QR de un ticket premiado (`?palabra=`, Story 5.4). Se lee en un efecto: el prerender
+  // no tiene `location` y el primer render del cliente debe ser igual al de Node.
+  const [desdeTicket, setDesdeTicket] = useState(false)
 
   // ─── Redeem a validated keyword for the current session ────
   const attemptRedeem = async (trimmedKw: string) => {
     const result = await redeemKeyword(trimmedKw)
-    setLoading(false)
 
     if (!result.success) {
-      const messages: Record<string, string> = {
-        invalid: 'La palabra ya no está activa.',
-        expired: 'Este entrenamiento ha expirado.',
-        already_redeemed: '¡Ya usaste esta palabra secreta! Solo una vez por entrenamiento.',
-        not_authenticated: 'Tu sesión expiró. Inicia sesión de nuevo.',
-        no_username: 'Primero elige tu apodo para poder usar la palabra secreta.',
-      }
-      setError(messages[result.reason] || 'Error inesperado.')
+      setLoading(false)
+      setError(mensajeDeCanje(result.reason))
       return
     }
 
-    const dynamic = await getActiveDynamic(trimmedKw)
-    setPrizeLabel(dynamic?.prize_label ?? 'Tu premio')
+    // El premio es el de la Dinámica del Cupón: una palabra de ticket no está en `dynamics`.
+    const label = await prizeLabelDe(result.coupon.dynamic_id)
+    setLoading(false)
+    setPrizeLabel(label ?? 'Tu premio')
     setCouponId(result.coupon.id)
 
     // Import dinámico: nadie necesita el peso de canvas-confetti hasta este instante.
@@ -87,6 +86,17 @@ export default function Redeem() {
 
     setStep('success')
   }
+
+  // ─── La palabra del QR del ticket (`/generar?palabra=COMETA482`) ─────
+  // Solo la escribe en la caja: nada se canjea sin tocar «Validar». Una palabra guardada antes de ir a
+  // Google manda sobre la de la URL (la reanudación de abajo la pone). Va antes que esa reanudación,
+  // que borra lo guardado: así lo ve aunque la sesión ya esté lista en el primer render.
+  useEffect(() => {
+    const palabra = palabraDeUrl(new URLSearchParams(window.location.search).get('palabra'))
+    if (!palabra || readPendingRedeem()) return
+    setKeyword(palabra)
+    setDesdeTicket(true)
+  }, [])
 
   // ─── Reanudar tras volver de Google ─────────────────────────
   // El redirect de OAuth recarga la página, así que keyword y step se perdieron.
@@ -122,6 +132,17 @@ export default function Redeem() {
     if (!trimmed) { setError('Ingresa la palabra secreta'); return }
 
     setLoading(true)
+
+    // Una palabra de ticket no está en `dynamics` (decisión 177): la valida el canje.
+    if (esPalabraDeTicket(trimmed)) {
+      if (profile) {
+        await attemptRedeem(trimmed)
+        return
+      }
+      setLoading(false)
+      setStep('auth')
+      return
+    }
 
     const dynamic = await getActiveDynamic(trimmed)
     if (!dynamic) {
@@ -183,7 +204,9 @@ export default function Redeem() {
                 <span className="block text-brand-azul">palabra secreta</span>
               </h1>
               <p className="font-body text-brand-sombra/70 text-sm mt-2">
-                La palabra se revela durante el TikTok Live de Helados Mados.
+                {desdeTicket
+                  ? 'Ya escribimos la palabra de tu ticket. Toca «Validar» para ganar tu Cupón.'
+                  : 'La palabra se revela durante el TikTok Live de Helados Mados o viene en un ticket premiado.'}
               </p>
             </div>
 

@@ -10,8 +10,12 @@ import { supabase } from './supabaseClient'
  * que `version_minima` de la base. Si Andrés sube `version_minima` por encima de este valor, este
  * sitio se publica antes con el valor al día; si no, la sección de Premio dice «Hay una versión
  * nueva del sitio» y la dinámica se sigue guardando sin Premio.
+ *
+ * 0.2.0 desde la Story 5.4 (2026-12-11): es la versión de la app de administración, y Andrés sube
+ * `version_minima` a 0.2.0 al publicarla; con 0.1.0, el escáner, el Premio y las Dinámicas de tickets
+ * responderían `actualizar_app`. Con `version_minima` en 0.1.0 todo funciona igual.
  */
-export const VERSION_CONTROL = '0.1.0'
+export const VERSION_CONTROL = '0.2.0'
 
 export type TipoPremio = 'helado' | 'otro'
 

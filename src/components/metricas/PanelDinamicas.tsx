@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { palabraVisible } from '../../lib/palabrasDeTicket'
 import type { MetricaDinamica } from '../../lib/metricas'
 import { COLOR, SinDatos, Tarjeta, fechaCorta, fechaHora, fmt, fmtPct } from './comun'
 
@@ -17,7 +18,7 @@ const COLUMNAS: { clave: Columna; nombre: string; ayuda: string }[] = [
 ]
 
 function valorDe(d: MetricaDinamica, c: Columna): number | string {
-  if (c === 'keyword') return d.keyword.toLowerCase()
+  if (c === 'keyword') return palabraVisible(d.keyword).toLowerCase()
   if (c === 'existencias') return d.existencias ? d.entregados / d.existencias : 0
   return d[c] ?? -1
 }
@@ -72,7 +73,7 @@ export default function PanelDinamicas({ dinamicas }: { dinamicas: MetricaDinami
                 return (
                   <tr key={d.id} className="border-b border-brand-grisclaro/50 last:border-0 align-top">
                     <td className="py-3 pr-3">
-                      <p className="font-bold text-brand-sombra">{d.keyword}</p>
+                      <p className="font-bold text-brand-sombra">{palabraVisible(d.keyword)}</p>
                       <p className="text-xs text-brand-gris">{d.premio}</p>
                       <p className="text-[11px] text-brand-gris mt-0.5">{fechaCorta(d.inicia)} – {fechaCorta(d.termina)}</p>
                     </td>

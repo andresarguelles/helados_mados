@@ -10,6 +10,11 @@ export function formatDate(date: string | Date) {
   return format(new Date(date), "d 'de' MMM, HH:mm", { locale: es })
 }
 
+/** Solo el día, como «14 dic» (el estado de una palabra de ticket, Story 5.4). */
+export function formatDia(date: string | Date) {
+  return format(new Date(date), 'd MMM', { locale: es })
+}
+
 export function toDatetimeLocalValue(date: Date) {
   return format(date, "yyyy-MM-dd'T'HH:mm")
 }

@@ -123,9 +123,11 @@ interface LeaderboardRange {
 type DynamicWriteResult = { success: true } | { success: false; error: string }
 type DynamicCreateResult = { success: true; dynamic: Dynamic } | { success: false; error: string }
 
+// Desde la Story 5.4 suma las razones de las palabras de ticket (`palabra_usada`, `ya_tienes_cupon`,
+// `demasiados_intentos`, migración 0181); su texto lo da `mensajeDeCanje` (`palabrasDeTicket.ts`).
 type RedeemResult =
   | { success: true; coupon: Coupon }
-  | { success: false; reason: 'invalid' | 'expired' | 'already_redeemed' | 'not_authenticated' | 'no_username' | 'error' }
+  | { success: false; reason: string }
 
 // El escáner H-03 ya no llama a scan_coupon (MVP 0, Story 7.4): lee el cupón con `ver_cupon`, que no
 // cambia nada, y canjea con `canjear_cupon` (migración 0155 del backend), las dos con
@@ -215,6 +217,8 @@ interface AppState {
   // Dynamics
   fetchDynamics: () => Promise<void>
   getActiveDynamic: (keyword: string) => Promise<Dynamic | null>
+  /** El texto del premio de una Dinámica por su id (la del Cupón recién generado), o nulo. */
+  prizeLabelDe: (dynamicId: string) => Promise<string | null>
   /** Devuelve la fila creada: el Premio (Story 5.1) se guarda con su id. */
   addDynamic: (data: Omit<Dynamic, 'id' | 'created_at' | 'physical_redeemed'>) => Promise<DynamicCreateResult>
   updateDynamic: (id: string, data: Partial<Dynamic>) => Promise<DynamicWriteResult>
@@ -432,6 +436,12 @@ export const useStore = create<AppState>()((set, get) => ({
     return data ?? null
   },
 
+  // RLS (`dynamics_select_visible`) deja leer la Dinámica de un Cupón propio aunque ya no esté vigente.
+  prizeLabelDe: async (dynamicId) => {
+    const { data } = await supabase.from('dynamics').select('prize_label').eq('id', dynamicId).maybeSingle()
+    return data?.prize_label ?? null
+  },
+
   addDynamic: async (data) => {
     // `select()` pide la fila de vuelta (la deja ver dynamics_select_visible, como a todo admin).
     const { data: creada, error } = await supabase.from('dynamics').insert(data).select().single()
@@ -461,16 +471,22 @@ export const useStore = create<AppState>()((set, get) => ({
 
   // ── Coupons ───────────────────────────────────────────────────────────
 
+  // Llama directo a la RPC (decisión 177 (6)): la función de borde `redeem-keyword` solo la reenviaba,
+  // existía por la app de Android y no está desplegada en pruebas en línea.
   redeemKeyword: async (keyword) => {
-    const { data, error } = await supabase.functions.invoke('redeem-keyword', {
-      body: { keyword },
-    })
-    if (error) return { success: false, reason: 'error' }
-    if (!data.success) return { success: false, reason: data.reason }
+    const p_keyword = keyword.trim()
+    if (!p_keyword) return { success: false, reason: 'invalid' }
+    const { data, error } = await supabase.rpc('redeem_keyword', { p_keyword })
+    const r = data as { success?: unknown; reason?: unknown; coupon?: unknown } | null
+    if (error || !r) return { success: false, reason: 'error' }
+    if (r.success !== true || !r.coupon) {
+      return { success: false, reason: typeof r.reason === 'string' && r.reason !== '' ? r.reason : 'error' }
+    }
+    const coupon = r.coupon as Coupon
 
     await get().refreshProfile()
 
-    return { success: true, coupon: data.coupon as Coupon }
+    return { success: true, coupon }
   },
 
   verCupon: async (couponId) => {
