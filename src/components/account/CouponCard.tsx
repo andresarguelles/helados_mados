@@ -4,6 +4,7 @@ import { Coupon, Dynamic } from '../../lib/types'
 import { useStore } from '../../lib/store'
 import { formatDate } from '../../lib/fechas'
 import { formatCountdown, cn } from '../../lib/utils'
+import { esPalabraInterna } from '../../lib/palabrasDeTicket'
 import { Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Gift } from 'lucide-react'
 
 interface CouponCardProps {
@@ -68,9 +69,12 @@ export default function CouponCard({ coupon }: CouponCardProps) {
           <p className="font-heading text-brand-sombra text-sm truncate">
             {dynamic.prize_label}
           </p>
-          <p className="font-body text-brand-gris text-xs">
-            Palabra: <span className="font-bold text-brand-azul">{dynamic.keyword}</span>
-          </p>
+          {/* La palabra interna de una Dinámica de tickets no se enseña (Story 5.4, decisión 177 (4)). */}
+          {!esPalabraInterna(dynamic.keyword) && (
+            <p className="font-body text-brand-gris text-xs">
+              Palabra: <span className="font-bold text-brand-azul">{dynamic.keyword}</span>
+            </p>
+          )}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
           <span className={cn('text-xs font-heading px-2.5 py-0.5 rounded-full', cfg.badge)}>

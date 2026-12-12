@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Calendar, Check, ChevronDown, Layers, Users } from 'lucide-react'
 import { cn } from '../../lib/utils'
+import { palabraVisible } from '../../lib/palabrasDeTicket'
 import { RANGOS, SEGMENTOS, type Granularidad, type Rango, type Segmento } from '../../lib/metricas'
 
 export interface OpcionDinamica {
@@ -171,7 +172,7 @@ function SelectorDinamicas({
   const etiqueta = elegidas.length === 0
     ? 'Todas las dinámicas'
     : elegidas.length === 1
-      ? (opciones.find(o => o.id === elegidas[0])?.keyword ?? '1 dinámica')
+      ? (palabraVisible(opciones.find(o => o.id === elegidas[0])?.keyword ?? '1 dinámica'))
       : `${elegidas.length} dinámicas`
 
   const alternar = (id: string) =>
@@ -210,7 +211,7 @@ function SelectorDinamicas({
             >
               <span className="w-4 shrink-0">{elegidas.includes(o.id) && <Check className="w-4 h-4 text-brand-azul" />}</span>
               <span className="min-w-0">
-                <span className="block font-body text-sm font-bold text-brand-sombra truncate">{o.keyword}</span>
+                <span className="block font-body text-sm font-bold text-brand-sombra truncate">{palabraVisible(o.keyword)}</span>
                 <span className="block font-body text-xs text-brand-gris truncate">{o.premio}</span>
               </span>
             </button>

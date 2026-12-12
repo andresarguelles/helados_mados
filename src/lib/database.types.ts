@@ -163,6 +163,12 @@ isOneToOne: false
 "abrir_caja":
 { Args: { "p_contado": number,"p_id": string }; Returns: Json
                            },
+"abrir_producto":
+{ Args: { "p_acabar_anterior": string,"p_id": string,"p_producto_id": string,"p_tipo": string }; Returns: Json
+                           },
+"acabar_producto":
+{ Args: { "p_apertura_id": string,"p_comando_id": string }; Returns: Json
+                           },
 "accept_legal":
 { Args: { "p_docs": Json,"p_platform": string }; Returns: Json
                            },
@@ -172,6 +178,12 @@ isOneToOne: false
 "agregar_asistencia":
 { Args: { "p_comando_id": string,"p_estacion_id": string,"p_fecha": string,"p_motivo": string,"p_persona_id": string }; Returns: Json
                            },
+"agregar_botes":
+{ Args: { "p_botes": number,"p_costo_unitario": number,"p_id": string,"p_motivo": string,"p_sabor_id": string }; Returns: Json
+                           },
+"agregar_botes_en_celular":
+{ Args: { "p_botes": number,"p_costo_unitario": number,"p_estacion_id": string,"p_id": string,"p_motivo": string,"p_sabor_id": string }; Returns: Json
+                           },
 "agregar_gasto_fijo":
 { Args: { "p_estacion_id": string,"p_id": string,"p_nombre": string }; Returns: Json
                            },
@@ -180,6 +192,9 @@ isOneToOne: false
                            },
 "anotar_cancelacion_factura":
 { Args: { "p_codigo": string,"p_estado": string,"p_http": number,"p_id": string }; Returns: Json
+                           },
+"anotar_cliente":
+{ Args: { "p_nombre": string,"p_venta_id": string }; Returns: Json
                            },
 "anotar_descarte_factura":
 { Args: { "p_id": string,"p_persona_id": string }; Returns: Json
@@ -274,6 +289,9 @@ isOneToOne: false
 "corregir_precio":
 { Args: { "p_estacion_id": string,"p_id": string,"p_motivo": string,"p_precio": number,"p_renglon_id": string }; Returns: Json
                            },
+"crear_dinamica_de_tickets":
+{ Args: { "p_cupones": number,"p_fin": string,"p_inicio": string,"p_palabras"?: (string)[],"p_premio_texto": string,"p_stock": number }; Returns: Json
+                           },
 "dar_de_baja_activo":
 { Args: { "p_activo_id": string,"p_estacion_id": string,"p_fecha": string,"p_motivo": string }; Returns: Json
                            },
@@ -325,11 +343,17 @@ isOneToOne: false
 "guardar_insumo":
 { Args: { "p_activo": boolean,"p_id": string,"p_nombre": string }; Returns: Json
                            },
+"guardar_paleta":
+{ Args: { "p_activa": boolean,"p_base": string,"p_id": string,"p_nombre": string,"p_orden": number }; Returns: Json
+                           },
 "guardar_parametro":
 { Args: { "p_estacion_id": string,"p_nombre": string,"p_valor": string }; Returns: Json
                            },
 "guardar_persona":
 { Args: { "p_estaciones": (string)[],"p_persona_id": string,"p_rol": string,"p_salario": number }; Returns: Json
+                           },
+"guardar_precio_de_paleta":
+{ Args: { "p_estacion_id": string,"p_precio": number,"p_tamano"?: string }; Returns: Json
                            },
 "guardar_premio_dinamica":
 { Args: { "p_a_elegir": boolean,"p_costo": number,"p_dynamic_id": string,"p_presentacion": string,"p_sabor": string,"p_tipo": string }; Returns: Json
@@ -414,6 +438,9 @@ isOneToOne: false
 "poner_vida_util":
 { Args: { "p_activo_id": string,"p_estacion_id": string,"p_meses": number }; Returns: Json
                            },
+"preparar_alta_de_botes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "preparar_cancelacion_factura":
 { Args: { "p_estacion_id": string,"p_factura_id": string,"p_id": string,"p_motivo": string,"p_sustituta_id": string }; Returns: Json
                            },
@@ -468,6 +495,21 @@ isOneToOne: false
 "puedo_ver_comprobante":
 { Args: { "p_ruta": string }; Returns: boolean
                            },
+"quitar_bote":
+{ Args: { "p_codigo": string,"p_id": string,"p_motivo": string }; Returns: Json
+                           },
+"quitar_bote_en_celular":
+{ Args: { "p_codigo": string,"p_estacion_id": string,"p_id": string,"p_motivo": string }; Returns: Json
+                           },
+"quitar_botes":
+{ Args: { "p_codigos": (string)[],"p_id": string,"p_motivo": string }; Returns: Json
+                           },
+"quitar_del_inventario":
+{ Args: { "p_cantidad": number,"p_id": string,"p_motivo": string,"p_producto_id": string,"p_tipo": string }; Returns: Json
+                           },
+"quitar_paletas":
+{ Args: { "p_id": string,"p_motivo": string,"p_paleta_id": string,"p_piezas": number }; Returns: Json
+                           },
 "quitar_rol":
 { Args: { "p_persona_id": string }; Returns: Json
                            },
@@ -516,6 +558,9 @@ isOneToOne: false
 "registrar_llegada":
 { Args: { "p_id": string,"p_renglones": Json }; Returns: Json
                            },
+"registrar_llegada_de_insumos":
+{ Args: { "p_id": string,"p_renglones": Json }; Returns: Json
+                           },
 "registrar_merma":
 { Args: { "p_bolitas": number,"p_codigo": string,"p_comando_id": string,"p_completo": boolean,"p_motivo": string }; Returns: Json
                            },
@@ -541,7 +586,7 @@ isOneToOne: false
 { Args: { "p_envases": number,"p_estacion_id": string,"p_id": string,"p_motivo": string }; Returns: Json
                            },
 "registrar_venta":
-{ Args: { "p_articulos": Json,"p_id": string,"p_monto_tarjeta": number,"p_recibido": number,"p_total": number,"p_version": number }; Returns: Json
+{ Args: { "p_articulos": Json,"p_con_ticket"?: boolean,"p_id": string,"p_monto_tarjeta": number,"p_recibido": number,"p_total": number,"p_version": number }; Returns: Json
                            },
 "reportar_error":
 { Args: { "p_codigo": string,"p_funcion": string,"p_mensaje": string,"p_pantalla": string,"p_veces": number }; Returns: Json
@@ -600,6 +645,9 @@ isOneToOne: false
 "ver_botes_de_sabor":
 { Args: { "p_slug": string }; Returns: Json
                            },
+"ver_botes_de_sabor_en_celular":
+{ Args: { "p_estacion_id": string,"p_sabor_id": string }; Returns: Json
+                           },
 "ver_botes_sin_etiqueta":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -636,6 +684,9 @@ isOneToOne: false
 "ver_cupon":
 { Args: { "p_cupon_id": string }; Returns: Json
                            },
+"ver_dinamicas_de_tickets":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "ver_entrega":
 { Args: { "p_estacion_id": string,"p_pedido_id": string }; Returns: Json
                            },
@@ -669,6 +720,9 @@ isOneToOne: false
 "ver_inventario_de_consumibles":
 { Args: { "p_estacion_id": string }; Returns: Json
                            },
+"ver_inventario_en_tableta":
+{ Args: { "p_tipo": string }; Returns: Json
+                           },
 "ver_inversion":
 { Args: { "p_estacion_id": string }; Returns: Json
                            },
@@ -685,6 +739,12 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ver_motivos_de_botes":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"ver_palabras_de_ticket":
+{ Args: { "p_dynamic_id": string }; Returns: Json
+                           },
+"ver_paletas":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "ver_panel":
@@ -716,6 +776,9 @@ isOneToOne: false
                            },
 "ver_premio_dinamica":
 { Args: { "p_dynamic_id": string }; Returns: Json
+                           },
+"ver_premios":
+{ Args: { "p_desde": string,"p_estacion_id": string,"p_hasta": string,"p_periodo": string }; Returns: Json
                            },
 "ver_proveedores":
 { Args: { "p_estacion_id": string }; Returns: Json
